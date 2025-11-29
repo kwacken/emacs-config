@@ -1,29 +1,19 @@
 ;;; init.el --- Init -*- lexical-binding: t; -*-
 
-;; Author: James Cherti
-;; URL: https://github.com/jamescherti/minimal-emacs.d
+;; Author: James Cherti, Casey
 ;; Package-Requires: ((emacs "29.1"))
 ;; Keywords: maint
 ;; Version: 1.3.0
 ;; SPDX-License-Identifier: GPL-3.0-or-later
 
 ;;; Commentary:
-;; The minimal-emacs.d project is a lightweight and optimized Emacs base
-;; (init.el and early-init.el) that gives you full control over your
-;; configuration. It provides better defaults, an optimized startup, and a clean
-;; foundation for building your own vanilla Emacs setup.
-;;
-;; Building the minimal-emacs.d init.el and early-init.el was the result of
-;; extensive research and testing to fine-tune the best parameters and
-;; optimizations for an Emacs configuration.
-;;
 ;; Do not modify this file; instead, modify pre-init.el or post-init.el.
 
 ;;; Code:
 
 ;;; Load pre-init.el
-(if (fboundp 'minimal-emacs-load-user-init)
-    (minimal-emacs-load-user-init "pre-init.el")
+(if (fboundp 'milk-emacs-load-user-init)
+    (milk-emacs-load-user-init "pre-init.el")
   (error "The early-init.el file failed to loaded"))
 
 ;;; Before package
@@ -46,7 +36,7 @@
 
 ;;; package.el
 
-(when (bound-and-true-p minimal-emacs-package-initialize-and-refresh)
+(when (bound-and-true-p milk-emacs-package-initialize-and-refresh)
   ;; Initialize and refresh package contents again if needed
   (package-initialize)
   ;; Install use-package if necessary
@@ -78,6 +68,12 @@
 
 ;; No beeping or blinking
 (setq visible-bell nil)
+
+;; (defun flash-mode-line ()
+;;   "Briefly invert the face of the mode-line."
+;;   (invert-face 'mode-line)
+;;   (run-with-timer 0.1 nil #'invert-face 'mode-line))
+
 (setq ring-bell-function #'ignore)
 
 ;;; Show-paren
@@ -192,6 +188,9 @@
 ;; auto-saved data.
 (setq auto-save-default nil)
 (setq auto-save-no-message t)
+(setq auto-save-interval 300)
+(setq auto-save-timeout 15)
+(setq auto-save-visited-interval 5)
 
 ;; Do not auto-disable auto-save after deleting large chunks of
 ;; text.
@@ -259,6 +258,8 @@
       window-divider-default-places t
       window-divider-default-right-width 1)
 
+(setopt fit-window-to-buffer-horizontally t)
+
 ;;; Fontification
 
 ;; Disable fontification during user input to reduce lag in large buffers.
@@ -269,7 +270,8 @@
 
 ;; Enables faster scrolling. This may result in brief periods of inaccurate
 ;; syntax highlighting, which should quickly self-correct.
-(setq fast-but-imprecise-scrolling t)
+(setq fast-but-imprecise-scrolling nil)
+(setq jit-lock-defer-time 0)
 
 ;; Move point to top/bottom of buffer before signaling a scrolling error.
 (setq scroll-error-top-bottom t)
@@ -293,17 +295,95 @@
 (setq next-screen-context-lines 0)
 
 ;; Horizontal scrolling
-(setq hscroll-margin 2
+(setq hscroll-margin 0
       hscroll-step 1)
 
 ;;; Mouse
 
 (setq mouse-yank-at-point nil)
 
+;;; Keyboard
+
+(require 'bind-key)
+
+(defmacro unbind-keys (args keymap)
+  "Unbind the keys given in the list ARGS from KEYMAP."
+  `(progn
+     ,@(mapcar (lambda (arg) `(unbind-key ,arg ,keymap)) args)))
+
+;; TODO rebind edebug X, next error, abbrev (a), kmacro, move mark whole buffer (h), project prefix (p), move text-scale
+;; adjust, move comments line (C-;), explore macros, edebug, registers
+
+(unbind-keys ("<f1>"                    ; help
+              "<f2>"                    ; 2C-command
+              "<f10>"                   ; menu-bar-open
+              "<f11>"                   ; toggle-frame-fullscreen
+              "<insert>"                ; overwrite-mode
+              "<home>"                  ; begin of line
+              "<end>"                   ; end of line
+              "C-j"                     ; electric-newline-and-maybe-indent
+              "C-l"                     ; recenter top-bottom
+              "C-/" "C-_"               ; undo
+              "C-?"                     ; undo-redo
+              "C-@")                    ; set-mark
+             global-map)
+
+(unbind-keys ("C-d" "C-n" "C-o" "C-p" "C-q" "C-r" "C-x" "C-z"
+              "C-@" "C-+" "C--" "C-0" "C-=" "C-;" "C-SPC"
+              "M-g"
+              "#" "$"        "\'" "(" ")"
+              ;; "!" "\""        "%" "&"
+              "1" "2" "3" "4" "5" "6"     "8"     "0" "-" "=" "^"
+              ;;                      "7"     "9"         "~"  "\\" "|"
+              "q"      "e" "r" "t"     "u" "i" "o"    "`" "@" "{"  "["
+              ;;  "w"              "y"
+              "a" "s"     "f" "g" "h"        "l" ";" "+" "*"  "]" "}"
+              ;;                      "j"                ":"
+              "z" "x" "X"         "m" "<" ">"     "\\")
+              ;;          c            ,   .  ?/    _
+
+             ctl-x-map)
+
+(bind-keys* :prefix-map window-management-map
+            :prefix "C-j"
+            ("o" . other-window)
+            ("0" . delete-window)
+            ("1" . delete-other-windows)
+            ("+" . balance-windows)
+            (";" . fit-window-to-buffer)
+            ("-" . shrink-window-if-larger-than-buffer)
+            ("a" . minimize-window)
+            ("e" . maximize-window)
+            ("h" . split-window-horizontally)
+            ("v" . split-window-vertically)
+            ("^" . enlarge-window)
+            ("~" . enlarge-window-horizontally)
+            ("b" . windmove-left)
+            ("C-b" . windmove-left)
+            ("f" . windmove-right)
+            ("C-f" . windmove-right)
+            ("p" . windmove-up)
+            ("C-p" . windmove-up)
+            ("n" . windmove-down)
+            ("C-n" . windmove-down))
+
+(bind-keys* :prefix-map frame-management-map
+            :prefix "C-l"
+            ("o" . other-frame)
+            ("0" . delete-frame)
+            ("1" . delete-other-frames)
+            ("2" . make-frame-command)
+            ("3" . tear-off-window)
+            ("5" . ctl-x-5-map)
+            ("c" . clone-frame))
+
+(bind-key "5" 'ctl-x-5-prefix  frame-management-map)
+
+
 ;; Emacs 29
-(when (memq 'context-menu minimal-emacs-ui-features)
+(when (memq 'context-menu milk-emacs-ui-features)
   (when (and (display-graphic-p) (fboundp 'context-menu-mode))
-    (add-hook 'after-init-hook #'context-menu-mode)))
+    (add-hook 'elpaca-after-init-hook #'context-menu-mode)))
 
 ;;; Cursor
 
@@ -332,8 +412,8 @@
 ;; deletion, disrupting the flow of editing.
 (setq delete-pair-blink-delay 0.03)
 
-(setq-default left-fringe-width  8)
-(setq-default right-fringe-width 8)
+(setq-default left-fringe-width  4)
+(setq-default right-fringe-width 4)
 
 ;; Disable visual indicators in the fringe for buffer boundaries and empty lines
 (setq-default indicate-buffer-boundaries nil)
@@ -353,6 +433,7 @@
 ;; Configure automatic indentation to be triggered exclusively by newline and
 ;; DEL (backspace) characters.
 (setq-default electric-indent-chars '(?\n ?\^?))
+(electric-indent-mode -1)
 
 ;; Prefer spaces over tabs. Spaces offer a more consistent default compared to
 ;; 8-space tabs. This setting can be adjusted on a per-mode basis as needed.
@@ -459,7 +540,7 @@
 (setq eglot-extend-to-xref t)
 
 ;; Eglot optimization
-(if minimal-emacs-debug
+(if milk-emacs-debug
     (setq eglot-events-buffer-config '(:size 2000000 :format full))
   ;; This reduces log clutter to improves performance.
   (setq jsonrpc-event-hook nil)
@@ -467,7 +548,7 @@
   (setq eglot-events-buffer-size 0)  ; Deprecated
   (setq eglot-events-buffer-config '(:size 0 :format short)))
 
-(setq eglot-report-progress minimal-emacs-debug)  ; Prevent minibuffer spam
+(setq eglot-report-progress milk-emacs-debug)  ; Prevent minibuffer spam
 
 ;;; Flymake
 
@@ -504,6 +585,16 @@
 (setq text-mode-ispell-word-completion nil)
 
 (setq ispell-silently-savep t)
+
+;; help
+
+(bind-keys :map help-map
+           ("C-k" . describe-keymap)
+           ("C-f" . describe-face))
+
+(setopt eldoc-echo-area-use-multiline-p nil)
+(setopt eldoc-echo-area-prefer-doc-buffer t)
+(setopt suggest-key-bindings nil)
 
 ;;; ibuffer
 
@@ -551,10 +642,14 @@
                            dired-find-alternate-file set-goal-column))
   (put cmd 'disabled nil))
 
+;; search
+
+(setq isearch-wrap-pause 'no-ding)
+
 ;;; Load post init
-(when (fboundp 'minimal-emacs-load-user-init)
-  (minimal-emacs-load-user-init "post-init.el"))
-(setq minimal-emacs--success t)
+(when (fboundp 'milk-emacs-load-user-init)
+  (milk-emacs-load-user-init "post-init.el"))
+(setq milk-emacs--success t)
 
 ;; Local variables:
 ;; byte-compile-warnings: (not obsolete free-vars)
