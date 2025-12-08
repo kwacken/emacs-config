@@ -53,17 +53,14 @@ NAME and ARGS are as in `use-package'."
   (custom-file nil)
 
   (delete-trailing-lines     nil)
-  (indent-tabs-mode          nil)
-  (tab-width                 2)
-  (standard-indent           2)
-  (tabify-regexp             "^\t* [ \t]+")
-  (require-final-newline     t)
   (inhibit-eol-conversion    t)
 
   (large-file-warning-threshold  100000000)
 
   (user-full-name "Zachery Casey")
-  (user-mail-address "caseyz@bu.edu"))
+  (user-mail-address "caseyz@bu.edu")
+  :config
+  (setq-default tabify-regexp "^\t* [ \t]+"))
 
 (use-feature autorevert
   :commands (auto-revert-mode)
@@ -582,22 +579,11 @@ starts a new ctrlf session otherwise."
          ("C-M-@" . popper-toggle-type)
          ("C-`"   . popper-kill-latest-popup))
   :custom
-  (popper-reference-buffers '("\\*Messages\\*"
-                              "\\*Warnings\\*"
-                              "\\*grep\\*"
-                              "Output\\*$"
-                              "\\*Async Shell Command\\*"
-                              "^\\*eldoc.\*"
-                              "^\\*xref\\*$"
-                              "^\\*Org Select\\*$"
-                              "^\\*TeX Help\\*$"
-                              "\\*Geiser Documentation\\*"
-                              "\\*Flycheck errors\\*"
-                              compilation-mode
-                              "^\\*vterm\\*" vterm-mode
-                              "^\\*utop\\*$"
-                              embark-collect-mode
-                              "\\`\\*Embark[^z-a]*\\'"
+  (popper-reference-buffers '("\\*Messages\\*" "\\*Warnings\\*" "\\*grep\\*" "Output\\*$"
+                              "\\*Async Shell Command\\*" "^\\*eldoc.\*" "^\\*xref\\*$"
+                              "^\\*Org Select\\*$" "^\\*TeX Help\\*$" "\\*Geiser Documentation\\*"
+                              "\\*Flycheck errors\\*" compilation-mode "^\\*vterm\\*" vterm-mode
+                              "^\\*utop\\*$" embark-collect-mode "\\`\\*Embark[^z-a]*\\'"
                               help-mode helpful-mode))
   (popper-group-function    nil)
   (popper-display-control   nil)
@@ -680,8 +666,7 @@ starts a new ctrlf session otherwise."
 
 (use-package jinx
   :ensure t :commands jinx-mode
-  :hook ((text-mode . jinx-mode)
-         (tex-mode . jinx-mode)))
+  :hook (text-mode . jinx-mode))
 
 (use-package pdf-tools
   :ensure t :commands pdf-view-mode
@@ -698,20 +683,28 @@ starts a new ctrlf session otherwise."
   :mode ("\\.tex\\'" . LaTeX-mode)
   :hook ((LaTeX-mode . prettify-symbols-mode)
          (LaTeX-mode . TeX-fold-mode)
-         (LaTeX-mode . eglot)
+         (LaTeX-mode . eglot-ensure)
+         (LaTeX-mode . visual-line-mode)
+         (LaTeX-mode . jinx-mode)
+         (LaTeX-mode . TeX-source-correlate-mode)
          (latex-mode . prettify-symbols-mode)
          (latex-mode . TeX-fold-mode)
-         (latex-mode . eglot)
+         (latex-mode . eglot-ensure)
+         (latex-mode . visual-line-mode)
+         (latex-mode . jinx-mode)
+         (latex-mode . TeX-source-correlate-mode)
          (TeX-after-compilation-finished-functions . TeX-revert-document-buffer))
   :custom
-  (TeX-auto-save              t
+  (TeX-source-correlate-method 'synctex)
+  (TeX-auto-save              t)
   (TeX-save-query             nil)
   (TeX-parse-self             t)
   (TeX-show-compilation       nil)
   (TeX-view-program-selection '((output-pdf "PDF Tools")))
   (TeX-view-program-list      '(("PDF Tools" TeX-pdf-tools-sync-view)))
   (TeX-command-extra-options  "-shell-escape")
-  (TeX-source-correlate-start-server t)))
+  (TeX-source-correlate-start-server t)
+  (font-latex-fontify-script nil))
 
 (use-package cdlatex
   :ensure t :commands cdlatex-mode
@@ -723,6 +716,48 @@ starts a new ctrlf session otherwise."
   :ensure t :commands xenops-mode
   :hook ((latex-mode . xenops-mode)
          (LaTeX-mode . xenops-mode)))
+
+(use-package diredfl
+  :ensure t :commands diredfl-mode
+  :hook (dired-mode . diredfl-mode))
+
+(use-package transpose-frame
+  :ensure t :commands transpose-frame
+  :bind (:map window-management-map
+              ("t" . transpose-frame)))
+
+(use-package vterm
+  :ensure t :commands vterm
+  :bind (:map vterm-mode-map
+              ("C-q" . vterm-send-next-key))
+  :hook (vterm-mode . (lambda ()
+                        (ctrlf-local-mode -1)
+                        (setq-local kill-buffer-query-functions nil)))
+  :config
+  (unbind-keys ("C-@" "M-@" "C-M-@" "C-`") vterm-mode-map))
+
+(use-package tuareg
+  :ensure t
+  :hook
+  (tuareg-mode . eglot-ensure)
+  (tuareg-mode . utop-minor-mode)
+  (tuareg-mode . (lambda () (setq-local compile-command "dune build --profile release")))
+  (tuareg-menhir-mode . tuareg-compile-setup)
+  :custom
+  (tuareg-opam-insinuate t)
+  :config
+  (tuareg-opam-update-env (tuareg-opam-current-compiler)))
+
+(use-package utop
+  :ensure t :commands utop-minor-mode :defer t
+  :custom
+  (utop-command "opam exec -- dune utop . -- -emacs"))
+
+(use-package dune
+  :ensure t :commands dune-mode
+  :hook (dune-mode . dune-format-on-save-mode))
+
+
 
 ;; Local variables:
 ;; byte-compile-warnings: (not obsolete free-vars)

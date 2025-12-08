@@ -366,6 +366,7 @@
             ("C-p" . windmove-up)
             ("n" . windmove-down)
             ("C-n" . windmove-down))
+(bind-key "4" 'ctl-x-4-prefix  window-management-map)
 
 (bind-keys* :prefix-map frame-management-map
             :prefix "C-l"
@@ -376,7 +377,6 @@
             ("3" . tear-off-window)
             ("5" . ctl-x-5-map)
             ("c" . clone-frame))
-
 (bind-key "5" 'ctl-x-5-prefix  frame-management-map)
 
 
@@ -438,7 +438,8 @@
 ;; Prefer spaces over tabs. Spaces offer a more consistent default compared to
 ;; 8-space tabs. This setting can be adjusted on a per-mode basis as needed.
 (setq-default indent-tabs-mode nil
-              tab-width 4)
+              tab-width 2
+              standard-indent 2)
 
 ;; Enable indentation and completion using the TAB key
 (setq tab-always-indent 'complete)

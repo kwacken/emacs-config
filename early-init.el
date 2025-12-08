@@ -415,11 +415,13 @@ this stage of initialization."
   (unless (memq window-system '(mac ns))
     (setq menu-bar-mode nil)))
 
-(unless (memq 'left-fringe milk-emacs-ui-features)
-  (push '(left-fringe . 4) default-frame-alist))
+(if (memq 'left-fringe milk-emacs-ui-features)
+    (push '(left-fringe . 4) default-frame-alist)
+  (push '(left-fringe . 0) default-frame-alist))
 
-(unless (memq 'right-fringe milk-emacs-ui-features)
-  (push '(right-fringe . 4) default-frame-alist))
+(if (memq 'right-fringe milk-emacs-ui-features)
+    (push '(right-fringe . 4) default-frame-alist)
+  (push '(right-fringe . 0) default-frame-alist))
 
 (defun milk-emacs--setup-toolbar (&rest _)
   "Setup the toolbar."
