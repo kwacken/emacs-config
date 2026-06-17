@@ -123,6 +123,7 @@ text-mode
 
 org-mode
 
+
 (ttl      & "#+title: " p n "#+author: " p n "#+language: " p n n)
 (nm       & "#+name: " p n)
 (lnk      & "[[" p "][" p "]]")
@@ -157,3 +158,8 @@ org-mode
 (cptn & "#+caption: ")
 (drwr & ":" p ":" n r ":end:")
 (inlsrc "src_" p "{" q "}")
+
+(def & "#+ATTR_LATEX: :options [" p "]" n "#+BEGIN_definition" n r> n "#+END_definition" n)
+(exmp & "#+ATTR_LATEX: :options [" p "]" n "#+BEGIN_example" n r> n "#+END_example" n)
+(thm & "#+ATTR_LATEX: :options [" p "]" n "#+BEGIN_theorem" n r> n "#+END_theorem" n)
+(lemma & "#+ATTR_LATEX: :options [" p "]" n "#+BEGIN_lemma" n r> n "#+END_lemma" n)

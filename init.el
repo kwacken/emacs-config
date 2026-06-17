@@ -380,6 +380,7 @@
 (bind-key "5" 'ctl-x-5-prefix  frame-management-map)
 
 
+
 ;; Emacs 29
 (when (memq 'context-menu milk-emacs-ui-features)
   (when (and (display-graphic-p) (fboundp 'context-menu-mode))
@@ -652,6 +653,20 @@
   (milk-emacs-load-user-init "post-init.el"))
 (setq milk-emacs--success t)
 
+(custom-set-variables
+ ;; custom-set-variables was added by Custom.
+ ;; If you edit it by hand, you could mess it up, so be careful.
+ ;; Your init file should contain only one such instance.
+ ;; If there is more than one, they won't work right.
+ '(org-fold-catch-invisible-edits nil nil nil "Customized with use-package org")
+ '(package-selected-packages '(nael))
+ '(safe-local-variable-values '((citar-bibliography . "./ref.bib"))))
+(custom-set-faces
+ ;; custom-set-faces was added by Custom.
+ ;; If you edit it by hand, you could mess it up, so be careful.
+ ;; Your init file should contain only one such instance.
+ ;; If there is more than one, they won't work right.
+ )
 ;; Local variables:
 ;; byte-compile-warnings: (not obsolete free-vars)
 ;; End:

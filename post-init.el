@@ -120,6 +120,9 @@ NAME and ARGS are as in `use-package'."
   :custom
   (winner-dont-bind-my-keys t))
 
+(use-feature hl-line
+  :hook (program-mode . hl-line-mode))
+
 (use-feature dired
   :custom
   (dired-auto-revert-buffer t)
@@ -184,8 +187,9 @@ NAME and ARGS are as in `use-package'."
   :custom
   (modus-themes-mixed-fonts t)
   (modus-themes-italic-constructs t)
+  (modus-themes-to-rotate '(ef-deuteranopia-dark ef-tritanopia-dark))
   :config
-  (modus-themes-load-theme 'ef-deuteranopia-dark))
+  (modus-themes-load-theme 'ef-tritanopia-dark))
 
 (use-package doom-modeline
   :ensure t :commands doom-modeline-mode
@@ -193,12 +197,68 @@ NAME and ARGS are as in `use-package'."
   :custom
   (doom-modeline-bar-width 0)
   (doom-modeline-height 0)
+  (doom-modeline-major-mode-icon nil)
   (doom-modeline-buffer-file-name-style 'buffer-name)
-  (doom-modeline-icon nil)
-  (doom-modeline-major-mode-color-icon nil)
+  (doom-modeline-icon t)
   (doom-modeline-buffer-encoding nil)
   (doom-modeline-indent-info nil)
   (mode-line-right-align-edge 'right-fringe))
+
+(use-package nerd-icons
+  :custom
+  (nerd-icons-font-family "Symbols Nerd Font Mono"))
+
+(use-package vim-tab-bar
+  :commands vim-tab-bar-mode
+  :hook (elpaca-after-init . vim-tab-bar-mode)
+  :custom
+  (tab-bar-show 1)
+  (tab-bar-format ))
+
+(bind-keys* :prefix-map tab-management-map
+            :prefix "C-/"
+            ("t" . tab-bar-new-tab)
+            ("2" . tab-bar-new-tab)
+            ("0" . tab-bar-close-tab)
+            ("3" . tab-bar-detach-tab)
+            ("d" . dired-other-tab)
+            ("f" . tab-bar-switch-to-next-tab)
+            ("b" . tab-bar-switch-to-prev-tab)
+            ("C-f" . tab-bar-switch-to-next-tab)
+            ("C-b" . tab-bar-switch-to-prev-tab))
+
+(use-package treemacs
+  :bind ("C-\\" . treemacs)
+  :config
+  (treemacs-follow-mode t)
+  (treemacs-filewatch-mode t)
+  (treemacs-fringe-indicator-mode 'always))
+
+(use-package treemacs-tab-bar
+  :after treemacs
+  :config (treemacs-set-scope-type 'Tabs))
+
+(use-package treemacs-nerd-icons
+  :after treemacs
+  :config
+  (treemacs-nerd-icons-config))
+
+(use-package dirvish
+  :bind (:map dirvish-mode-map
+              ("?" . dirvish-dispatch)
+              ("v" . dirvish-vc-menu)
+              ("M-f" . dirvish-history-go-forward)
+              ("M-b" . dirvish-history-go-backward)
+              ("TAB" . dirvish-subtree-toggle)
+              ("/"   . dirvish-fd))
+  :init
+  (dirvish-override-dired-mode)
+  :custom
+  (dirvish-mode-line-format '(:left (sort symlink) :right (omit yank index)))
+  (dirvish-attributes '(vc-state subtree-state nerd-icons collapse git-msg file-time file-size)
+                      dirvish-side-attributes
+                      '(vc-state nerd-icons collapse file-size)))
+
 
 (use-package vertico
   :ensure t :commands vertico-mode
@@ -284,6 +344,11 @@ NAME and ARGS are as in `use-package'."
 (use-feature corfu-history
   :after corfu :commands corfu-history-mode
   :hook (corfu-mode . corfu-history-mode))
+
+(use-package nerd-icons-corfu
+  :after corfu
+  :config
+  (add-to-list 'corfu-margin-formatters #'nerd-icons-corfu-formatter))
 
 (use-feature dabbrev
   :bind (("M-/" . dabbrev-completion)
@@ -606,6 +671,7 @@ starts a new ctrlf session otherwise."
          (message "Template %s not found" (cadr elt))
          nil))))
 
+
 (use-package eglot-tempel
   :ensure t :commands (eglot-tempel-mode)
   :hook (elpaca-after-init . eglot-tempel-mode))
@@ -695,6 +761,7 @@ starts a new ctrlf session otherwise."
          (latex-mode . TeX-source-correlate-mode)
          (TeX-after-compilation-finished-functions . TeX-revert-document-buffer))
   :custom
+  (TeX-auto-local             ".auto")
   (TeX-source-correlate-method 'synctex)
   (TeX-auto-save              t)
   (TeX-save-query             nil)
@@ -706,6 +773,8 @@ starts a new ctrlf session otherwise."
   (TeX-source-correlate-start-server t)
   (font-latex-fontify-script nil))
 
+(use-package olivetti)
+
 (use-package cdlatex
   :ensure t :commands cdlatex-mode
   :hook
@@ -716,6 +785,110 @@ starts a new ctrlf session otherwise."
   :ensure t :commands xenops-mode
   :hook ((latex-mode . xenops-mode)
          (LaTeX-mode . xenops-mode)))
+
+(use-package visual-fill-column)
+
+(use-package org
+  :hook ((org-mode . variable-pitch-mode)
+         (org-mode . org-cdlatex-mode)
+         (org-mode . visual-line-mode)
+         (org-mode . visual-fill-column-mode))
+  :bind (("M-o c" . org-capture)
+         ("M-o a" . consult-org-agenda)
+         ("M-o l" . org-store-link))
+  :custom
+  (org-agenda-files '("~/txt/org/"))
+  (org-directory "~/txt/org/")
+  (org-cite-global-bibliography '("~/txt/references.bib"))
+  (org-todo-keywords '((sequence "TODO(t)"
+                                 "STARTED(s)"
+                                 "WAITING(w)"
+                                 "APPT(a)"
+                                 "|" "DONE(d)" "CANCELLED(c)" "DEFERRED(f)")))
+  (org-catch-invisible-edits nil)
+  (org-special-ctrl-a/e t)
+  (org-insert-heading-respect-content t)
+  (org-hide-emphasis-markers t)
+  (org-pretty-entities t)
+  (org-ellipsis "…")
+  (org-export-in-background nil)
+  (org-confirm-babel-evaluate nil)
+  (org-modules '(ol-doi ol-w3m ol-bbdb ol-bibtex ol-docview ol-gnus org-habit ol-info ol-irc ol-mhe ol-rmail ol-eww))
+  (org-entities-user '(("vdash" "vdash" t "" "|-" "" "⊢")))
+
+  (org-capture-templates
+   '(
+     ("t" "Task" entry (file+headline "~/txt/org/gtd.org" "Tasks")
+      "* TODO %^{DESCRIPTION} %^g\n:PROPERTIES:\n:CATEGORY: Task\n:END:\n%?\n %i\nAdded: %U")
+     ("r" "Reading List" entry (file+headline "~/txt/org/gtd.org" "Reading List")
+      "* TODO %^{DESCRIPTION} %^g\n:PROPERTIES:\n:CATEGORY: Reading List\n:END:\n%?\n %i\nAdded: %U"
+       :prepend t)
+     ("j" "Journal" entry (file+olp+datetree "~/txt/org/journal.org")
+         "* Entry\n%U\n  %?\n")
+     )))
+(use-package org-contrib)
+
+(use-package org-roam
+  :ensure (:type git :host github :repo "org-roam/org-roam" :branch "main")
+  :bind (("M-o d" . org-roam-dailies-capture-today)
+         ("M-o r" . org-roam-capture)
+         ("M-o i" . org-roam-node-insert))
+  :config
+  (org-roam-db-autosync-mode)
+  :custom
+  (org-roam-directory "~/txt/org/")
+  (org-roam-capture-templates
+      '(
+        ("d" "default" plain "%?"
+         :target (file+head+olp "%<%Y%m%d%H%M%S>-${slug}.org"
+                                "#+title: ${note-title}\n#+created: %U\n#+last_modified: %U\n\n" ("Note"))
+         :unnarrowed t)
+        ("l" "literature note" plain "%?"
+         :target (file+head+olp
+                  "%(expand-file-name (or citar-org-roam-subdir \"\") org-roam-directory)/${citar-citekey}.org"
+                  "#+title: ${note-title}\n#+created: %U\n#+last_modified: %U\n\n" ("Note"))
+         )))
+  (org-roam-dailies-directory "~/txt/org/")
+  (org-roam-dailies-capture-templates
+   '(("d" "default" entry nil
+      :target (file+head "daily-%<%m-%d-%Y>.org"
+                         "#+TITLE: %<%m-%d-%Y>\n")
+      :unnarrowed t))))
+
+(use-package consult-org-roam
+  :bind (("M-o s" . consult-org-roam-search)
+         ("M-o f" . consult-org-roam-file-find)
+         ("M-o p" . consult-org-roam-backlinks)
+         ("M-o n" . consult-org-roam-forward-links))
+  :config
+  (consult-org-roam-mode)
+  :custom
+  (consult-org-roam-grep-func #'consult-ripgrep)
+  (consult-org-roam-buffer-narrow-key ?r)
+  (consult-org-roam-buffer-after-buffers t))
+
+(use-package deft
+  :custom
+  (deft-directory "~/txt/org/")
+  (deft-extensions '("org")))
+
+(use-package citar
+  :custom
+  (citar-bibliography '("~/txt/references.bib"))
+  :hook
+  (LaTeX-mode . citar-capf-setup)
+  (org-mode   . citar-capf-setup))
+
+(use-package citar-embark
+  :no-require
+  :config (citar-embark-mode))
+
+(use-package citar-org-roam
+  :config
+  (citar-org-roam-mode)
+  :custom
+  (citar-org-roam-note-title-template "${author} - ${title}")
+  (citar-org-roam-capture-template-key "l"))
 
 (use-package diredfl
   :ensure t :commands diredfl-mode
@@ -757,6 +930,14 @@ starts a new ctrlf session otherwise."
   :ensure t :commands dune-mode
   :hook (dune-mode . dune-format-on-save-mode))
 
+(use-feature cc-mode
+  :hook (cc-mode . eglot-ensure)
+  :custom
+  (c-default-style "linux")
+  (c-basic-offset  2)
+  (c-offsets-alist '((innamespace . 0))))
+
+(use-package nael)
 
 
 ;; Local variables:
