@@ -744,6 +744,9 @@ starts a new ctrlf session otherwise."
   :config
   (pdf-loader-install))
 
+(use-package djvu)
+(use-package org-noter)
+
 (use-package tex
   :ensure auctex :commands LaTeX-mode
   :mode ("\\.tex\\'" . LaTeX-mode)
@@ -782,7 +785,7 @@ starts a new ctrlf session otherwise."
    (latex-mode . cdlatex-mode)))
 
 (use-package xenops
-  :ensure t :commands xenops-mode
+  :ensure t :commands xenops-mode)
   :hook ((latex-mode . xenops-mode)
          (LaTeX-mode . xenops-mode)))
 
@@ -939,6 +942,25 @@ starts a new ctrlf session otherwise."
 
 (use-package nael)
 
+(use-package rustic
+  :custom
+  (rustic-lsp-client 'eglot)
+  (rustic-format-on-save nil)
+  (rustic-cargo-use-last-stored-arguments t))
+
+(use-package paredit
+  :hook ((emacs-lisp-mode lisp-mode scheme-mode) . paredit-mode)
+  :config
+  (require 'eldoc)
+  (eldoc-add-command 'paredit-close-round))
+
+(use-package geiser
+  :hook ((scheme-mode . geiser-mode))
+  :custom
+  (geiser-active-implementations    '(chez))
+  (geiser-autodoc-identifier-format "%s → %s"))
+
+(use-package geiser-chez)
 
 ;; Local variables:
 ;; byte-compile-warnings: (not obsolete free-vars)
