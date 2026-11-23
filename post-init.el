@@ -31,6 +31,11 @@
   :config
   (gcmh-mode))
 
+(use-package exec-path-from-shell
+  :demand t
+  :config
+  (exec-path-from-shell-initialize))
+
 ;; Emacs built-ins
 
 (defmacro use-feature (name &rest args)
@@ -64,12 +69,18 @@ NAME and ARGS are as in `use-package'."
 
 (use-feature autorevert
   :commands (auto-revert-mode)
+  :hook (elpaca-after-init . global-auto-revert-mode)
   :custom
   (auto-revert-interval 3)
   (auto-revert-remote-files nil)
   (auto-revert-use-notify t)
   (auto-revert-avoid-polling nil)
   (auto-revert-verbose t))
+
+(use-feature server
+  :hook (elpaca-after-init . (lambda ()
+                               (require 'server)
+                               (unless (server-running-p) (server-start)))))
 
 (use-feature recentf
   :commands (recentf-mode recentf-cleanup)
@@ -702,7 +713,9 @@ starts a new ctrlf session otherwise."
   (stripspace-restore-column t))
 
 (use-feature eglot
-  :commands (eglot eglot-rename eglot-format-buffer))
+  :commands (eglot eglot-rename eglot-format-buffer)
+  :custom
+  (eglot-ignored-server-capabilities '(:inlayHintProvider)))
 
 (use-package treesit-auto
   :ensure t :commands global-treesit-auto-mode
@@ -798,16 +811,14 @@ starts a new ctrlf session otherwise."
          (org-mode . visual-fill-column-mode))
   :bind (("M-o c" . org-capture)
          ("M-o a" . consult-org-agenda)
-         ("M-o l" . org-store-link))
+         ("M-o l" . org-store-link)
+         ("M-o e" . org-latex-export-to-pdf)
+         ("M-o w" . org-latex-preview)
+         :map org-mode-map
+         ("C-c C-e" . org-latex-export-to-pdf))
   :custom
-  (org-agenda-files '("~/txt/org/"))
   (org-directory "~/txt/org/")
-  (org-cite-global-bibliography '("~/txt/references.bib"))
-  (org-todo-keywords '((sequence "TODO(t)"
-                                 "STARTED(s)"
-                                 "WAITING(w)"
-                                 "APPT(a)"
-                                 "|" "DONE(d)" "CANCELLED(c)" "DEFERRED(f)")))
+  (org-cite-global-bibliography '("~/txt/common/references.bib"))
   (org-catch-invisible-edits nil)
   (org-special-ctrl-a/e t)
   (org-insert-heading-respect-content t)
@@ -818,45 +829,18 @@ starts a new ctrlf session otherwise."
   (org-confirm-babel-evaluate nil)
   (org-modules '(ol-doi ol-w3m ol-bbdb ol-bibtex ol-docview ol-gnus org-habit ol-info ol-irc ol-mhe ol-rmail ol-eww))
   (org-entities-user '(("vdash" "vdash" t "" "|-" "" "⊢")))
-
-  (org-capture-templates
-   '(
-     ("t" "Task" entry (file+headline "~/txt/org/gtd.org" "Tasks")
-      "* TODO %^{DESCRIPTION} %^g\n:PROPERTIES:\n:CATEGORY: Task\n:END:\n%?\n %i\nAdded: %U")
-     ("r" "Reading List" entry (file+headline "~/txt/org/gtd.org" "Reading List")
-      "* TODO %^{DESCRIPTION} %^g\n:PROPERTIES:\n:CATEGORY: Reading List\n:END:\n%?\n %i\nAdded: %U"
-       :prepend t)
-     ("j" "Journal" entry (file+olp+datetree "~/txt/org/journal.org")
-         "* Entry\n%U\n  %?\n")
-     )))
+  (org-latex-packages-alist '(("" "\\string~/txt/common/note" t nil)
+                              ("" "\\string~/txt/common/mathdef" t nil)))
+  (org-export-with-toc nil)
+  (org-preview-latex-default-process 'dvisvgm))
 (use-package org-contrib)
 
 (use-package org-roam
   :ensure (:type git :host github :repo "org-roam/org-roam" :branch "main")
-  :bind (("M-o d" . org-roam-dailies-capture-today)
-         ("M-o r" . org-roam-capture)
+  :bind (("M-o r" . org-roam-capture)
          ("M-o i" . org-roam-node-insert))
   :config
-  (org-roam-db-autosync-mode)
-  :custom
-  (org-roam-directory "~/txt/org/")
-  (org-roam-capture-templates
-      '(
-        ("d" "default" plain "%?"
-         :target (file+head+olp "%<%Y%m%d%H%M%S>-${slug}.org"
-                                "#+title: ${note-title}\n#+created: %U\n#+last_modified: %U\n\n" ("Note"))
-         :unnarrowed t)
-        ("l" "literature note" plain "%?"
-         :target (file+head+olp
-                  "%(expand-file-name (or citar-org-roam-subdir \"\") org-roam-directory)/${citar-citekey}.org"
-                  "#+title: ${note-title}\n#+created: %U\n#+last_modified: %U\n\n" ("Note"))
-         )))
-  (org-roam-dailies-directory "~/txt/org/")
-  (org-roam-dailies-capture-templates
-   '(("d" "default" entry nil
-      :target (file+head "daily-%<%m-%d-%Y>.org"
-                         "#+TITLE: %<%m-%d-%Y>\n")
-      :unnarrowed t))))
+  (org-roam-db-autosync-mode))
 
 (use-package consult-org-roam
   :bind (("M-o s" . consult-org-roam-search)
@@ -877,7 +861,7 @@ starts a new ctrlf session otherwise."
 
 (use-package citar
   :custom
-  (citar-bibliography '("~/txt/references.bib"))
+  (citar-bibliography '("~/txt/common/references.bib"))
   :hook
   (LaTeX-mode . citar-capf-setup)
   (org-mode   . citar-capf-setup))
@@ -893,6 +877,12 @@ starts a new ctrlf session otherwise."
   (citar-org-roam-note-title-template "${author} - ${title}")
   (citar-org-roam-capture-template-key "l"))
 
+(add-hook 'elpaca-after-init-hook
+          (lambda ()
+            (let ((file (expand-file-name "~/txt/common/txt.el")))
+              (when (file-exists-p file)
+                (load file)))))
+
 (use-package diredfl
   :ensure t :commands diredfl-mode
   :hook (dired-mode . diredfl-mode))
@@ -901,6 +891,28 @@ starts a new ctrlf session otherwise."
   :ensure t :commands transpose-frame
   :bind (:map window-management-map
               ("t" . transpose-frame)))
+
+(use-package ghostel
+  :bind (("C-x t" . ghostel)
+         :map ghostel-semi-char-mode-map
+         ("C-s"  . consult-line)
+         ("C-k"  . my/ghostel-send-C-k-and-kill)
+         ("M-p" . (lambda () (interactive) (ghostel-send-key "p" "ctrl")))
+         ("M-n" . (lambda () (interactive) (ghostel-send-key "n" "ctrl")))
+         :map project-prefix-map
+         ("t" . ghostel-project)
+         ("T" . ghostel-project-list-buffers))
+  :config
+  (defun my/ghostel-send-C-k-and-kill ()
+    "Send `C-k' to ghostel.
+Like normal Emacs `C-k'.  Kill to end of line and put content in kill-ring."
+    (interactive)
+    (kill-ring-save (point) (line-end-position))
+    (ghostel-send-key "k" "ctrl"))
+
+  (add-to-list 'project-switch-commands '(ghostel-project "Ghostel") t)
+  (add-to-list 'project-switch-commands '(ghostel-project-list-buffers "Ghostel buffers") t)
+  (add-to-list 'ghostel-eval-cmds '("magit-status-setup-buffer" magit-status-setup-buffer)))
 
 (use-package vterm
   :ensure t :commands vterm
@@ -911,6 +923,36 @@ starts a new ctrlf session otherwise."
                         (setq-local kill-buffer-query-functions nil)))
   :config
   (unbind-keys ("C-@" "M-@" "C-M-@" "C-`") vterm-mode-map))
+
+(use-package agent-shell
+  :ensure t
+  :bind (:map agent-shell-mode-map
+              ("RET" . newline)
+              ("C-c C-c" . shell-maker-submit)
+              ("C-c C-k" . agent-shell-interrupt))
+  :config
+  (defun my/agent-shell-dot-subdir (subdir)
+    (let* ((cwd (string-remove-suffix "/" (agent-shell-cwd)))
+           (sanitized (replace-regexp-in-string "/" "-" (string-remove-prefix "/" cwd))))
+      (expand-file-name subdir (locate-user-emacs-file (concat "agent-shell/" sanitized)))))
+
+  (setopt agent-shell-dot-subdir-function #'my/agent-shell-dot-subdir))
+
+(use-package agent-shell-sidebar
+  :after agent-shell
+  :ensure (:type git :host github :repo "cmacrae/agent-shell-sidebar"))
+
+(use-package latex-to-svg-backend)
+
+(use-package agent-shell-math-renderer
+  :after agent-shell
+  :hook (agent-shell-mode . agent-shell-math-renderer-mode)
+  :config
+  (add-hook 'enable-theme-functions  #'agent-shell-math-renderer-on-appearance-change)
+  (add-hook 'after-setting-font-hook #'agent-shell-math-renderer-on-appearance-change))
+
+(use-package meta-agent-shell
+  :ensure (:type git :host github :repo "ElleNajt/meta-agent-shell"))
 
 (use-package tuareg
   :ensure t
@@ -940,7 +982,34 @@ starts a new ctrlf session otherwise."
   (c-basic-offset  2)
   (c-offsets-alist '((innamespace . 0))))
 
-(use-package nael)
+(use-package nael
+  :hook (nael-mode . eglot-ensure))
+
+
+(use-package company-coq
+  :after proof-general
+  :hook ((coq-mode . (lambda ()
+                       (dolist (backend #'(company-coq-choices-backend company-coq-master-backend))
+                         (add-to-list 'completion-at-point-functions
+                                      (cape-company-to-capf backend))))))
+  :custom
+  (company-coq-disabled-features '(company company-defaults))
+  (company-coq--doc-buffer "company-coq-doc"))
+
+(use-package proof-general
+  :hook (coq-mode .  company-coq-mode)
+  :custom
+  (proof-splash-enable        nil)
+  (coq-compile-before-require t)
+  (overlay-arrow-string       "")
+  (proof-auto-raise-buffers   nil)
+  (proof-three-window-enable  nil)
+  (proof-three-window-mode-policy 'vertical))
+
+(use-package agda2-mode
+  :ensure (:type git :host github :repo "agda/agda" :ref "release-2.6.4.3-r2" :files ("src/data/emacs-mode/*.el")))
+
+(use-package markdown-mode)
 
 (use-package rustic
   :custom
