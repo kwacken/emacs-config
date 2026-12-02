@@ -797,18 +797,17 @@ starts a new ctrlf session otherwise."
   ((LaTeX-mode . cdlatex-mode)
    (latex-mode . cdlatex-mode)))
 
-(use-package xenops
-  :ensure t :commands xenops-mode)
-  :hook ((latex-mode . xenops-mode)
-         (LaTeX-mode . xenops-mode)))
+;; (use-package xenops
+;;   :ensure t :commands xenops-mode)
+;;   :hook ((latex-mode . xenops-mode)
+;;          (LaTeX-mode . xenops-mode)))
 
 (use-package visual-fill-column)
 
 (use-package org
   :hook ((org-mode . variable-pitch-mode)
          (org-mode . org-cdlatex-mode)
-         (org-mode . visual-line-mode)
-         (org-mode . visual-fill-column-mode))
+         (org-mode . visual-line-mode))
   :bind (("M-o c" . org-capture)
          ("M-o a" . consult-org-agenda)
          ("M-o l" . org-store-link)
@@ -854,12 +853,8 @@ starts a new ctrlf session otherwise."
   (consult-org-roam-buffer-narrow-key ?r)
   (consult-org-roam-buffer-after-buffers t))
 
-(use-package deft
-  :custom
-  (deft-directory "~/txt/org/")
-  (deft-extensions '("org")))
-
 (use-package citar
+  :ensure t
   :custom
   (citar-bibliography '("~/txt/common/references.bib"))
   :hook
@@ -871,6 +866,8 @@ starts a new ctrlf session otherwise."
   :config (citar-embark-mode))
 
 (use-package citar-org-roam
+  :ensure t
+  :after citar
   :config
   (citar-org-roam-mode)
   :custom
